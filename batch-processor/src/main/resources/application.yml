@@ -1,0 +1,23 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: batch-processor
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always
+  datasource:
+    url: jdbc:h2:file:/tmp/ryllium/batchdb;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+ryllium:
+  data-persister:
+    url: ${RYLLIUM_DATA_PERSISTER_URL:http://localhost:8082}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

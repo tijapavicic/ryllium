@@ -1,0 +1,19 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+ryllium:
+  batch-processor:
+    url: ${RYLLIUM_BATCH_PROCESSOR_URL:http://localhost:8081}
+  frontend:
+    allowed-origin: ${RYLLIUM_FRONTEND_ALLOWED_ORIGIN:http://localhost:3000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
