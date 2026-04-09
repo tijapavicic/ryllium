@@ -2,13 +2,15 @@
  * Custom error class that carries error details from the backend.
  */
 export class ApiError extends Error {
-  constructor(errorCode, message, details = [], path = null, status = 0) {
+
+  constructor(errorCode, message, details = [], path = null, status = 0, traceId = null) {
     super(message);
     this.name = "ApiError";
     this.errorCode = errorCode;
     this.details = details;
     this.path = path;
     this.status = status;
+    this.traceId = traceId;
   }
 
   /**
@@ -50,7 +52,8 @@ export class ApiClient {
       errorData.message || fallbackMessage,
       errorData.details || [],
       errorData.path,
-      response.status
+      response.status,
+      errorData.traceId
     );
   }
 
@@ -92,18 +95,29 @@ export class ApiClient {
     return response.json();
   }
 
-  subscribeProgress(jobId, onMessage) {
+  subscribeProgress(jobId, onMessage, onError = null) {
     const source = new EventSource(`${this.baseUrl}/api/jobs/${jobId}/progress`);
+
     source.addEventListener("progress", (event) => {
-      const payload = JSON.parse(event.data);
-      onMessage(payload);
-      if (["COMPLETED", "FAILED", "STOPPED"].includes(payload.status)) {
-        source.close();
+      try {
+        const payload = JSON.parse(event.data);
+        onMessage(payload);
+        if (["COMPLETED", "FAILED", "STOPPED"].includes(payload.status)) {
+          source.close();
+        }
+      } catch (e) {
+        console.error("Failed to parse progress event:", e);
       }
     });
-    source.onerror = () => {
+
+    source.onerror = (event) => {
+      console.error("SSE connection error:", event);
       source.close();
+      if (onError) {
+        onError(new Error("Connection to server lost"));
+      }
     };
+
     return source;
   }
 }
