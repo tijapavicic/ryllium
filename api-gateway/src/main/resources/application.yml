@@ -9,7 +9,7 @@ ryllium:
   batch-processor:
     url: ${RYLLIUM_BATCH_PROCESSOR_URL:http://localhost:8081}
   frontend:
-    allowed-origin: ${RYLLIUM_FRONTEND_ALLOWED_ORIGIN:http://localhost:3000}
+    allowed-origin: ${RYLLIUM_FRONTEND_ALLOWED_ORIGIN:http://localhost:3337}
 
 management:
   endpoints:

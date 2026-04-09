@@ -8,7 +8,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    @Value("${ryllium.frontend.allowed-origin:http://localhost:3000}")
+    @Value("${ryllium.frontend.allowed-origin:http://localhost:3337}")
     private String allowedOrigin;
 
     @Override

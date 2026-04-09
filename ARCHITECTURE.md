@@ -119,6 +119,6 @@ java -jar batch-processor/target/batch-processor-1.0-SNAPSHOT.jar
 java -jar api-gateway/target/api-gateway-1.0-SNAPSHOT.jar
 
 # 4 — open frontend
-open frontend/index.html          # or: npx serve frontend -l 3000
+open frontend/index.html          # or: npx serve frontend -l 3337
 ```
 

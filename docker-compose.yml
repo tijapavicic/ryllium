@@ -64,7 +64,7 @@ services:
       - "8080:8080"
     environment:
       RYLLIUM_BATCH_PROCESSOR_URL: http://batch-processor:8081
-      RYLLIUM_FRONTEND_ALLOWED_ORIGIN: http://localhost:3000
+      RYLLIUM_FRONTEND_ALLOWED_ORIGIN: http://localhost:3337
     depends_on:
       batch-processor:
         condition: service_healthy
@@ -79,7 +79,7 @@ services:
     image: nginx:alpine
     container_name: ryllium-frontend
     ports:
-      - "3000:80"
+      - "3337:80"
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
     depends_on:

@@ -102,17 +102,17 @@ java -jar api-gateway/target/api-gateway-1.0-SNAPSHOT.jar
 ## 4. Start Frontend (Optional)
 
 ```bash
-python3 -m http.server 3000 --directory frontend
+python3 -m http.server 3337 --directory frontend
 ```
 
 **Open in browser:**
 ```
-http://localhost:3000
+http://localhost:3337
 ```
 
 Or open directly:
 ```bash
-open http://localhost:3000
+open http://localhost:3337
 ```
 
 ---
