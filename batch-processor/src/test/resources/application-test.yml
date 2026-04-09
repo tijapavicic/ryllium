@@ -1,0 +1,25 @@
+# Test configuration for Batch Processor
+server:
+  port: 0  # Random port for tests
+
+spring:
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+ryllium:
+  data-persister:
+    url: http://localhost:8082
+
+logging:
+  level:
+    com.example.ryllium: DEBUG
+    org.springframework.batch: DEBUG
+

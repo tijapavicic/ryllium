@@ -1,0 +1,16 @@
+# Test configuration for Data Persister
+server:
+  port: 0  # Random port for tests
+
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/test
+  jackson:
+    default-property-inclusion: non_null
+
+logging:
+  level:
+    com.example.ryllium: DEBUG
+    org.springframework.data.mongodb: DEBUG
+
