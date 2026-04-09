@@ -117,9 +117,39 @@ open http://localhost:3000
 
 ---
 
-## 5. Manual Testing with curl
+## 5. Generate Test Data
 
-### Create a Test CSV File
+### Pre-generated Test Files
+
+The `test-data/` folder contains:
+- `small-test.csv` — 10 rows (~1.5 KB) for quick tests
+- `large-test.csv` — 100,000 rows (~14 MB) for load testing
+
+### Generate Custom CSV Files
+
+```bash
+# Generate 100,000 rows (default)
+python3 test-data/generate-csv.py
+
+# Generate custom row count
+python3 test-data/generate-csv.py test-data/huge-test.csv 500000
+```
+
+### Automated Upload Test
+
+```bash
+# Test with large file
+./test-data/test-upload.sh test-data/large-test.csv
+
+# Test with small file
+./test-data/test-upload.sh test-data/small-test.csv
+```
+
+---
+
+## 6. Manual Testing with curl
+
+### Create a Quick Test CSV File
 
 ```bash
 cat > /tmp/test-data.csv << 'EOF'

@@ -1,0 +1,12 @@
+id,firstName,lastName,email,phone,address,city,state,zipCode,country,amount,currency,transactionDate,status,category
+1,Alice,Johnson,alice.johnson@example.com,+1-555-123-4567,"123 Main Street Apt 1",NewYork,NY,10001,USA,1250.50,USD,2026-01-15,COMPLETED,Electronics
+2,Bob,Smith,bob.smith@example.com,+1-555-234-5678,"456 Oak Avenue Apt 2",LosAngeles,CA,90001,USA,89.99,USD,2026-01-16,COMPLETED,Clothing
+3,Charlie,Williams,charlie.williams@example.com,+1-555-345-6789,"789 Pine Road Apt 3",Chicago,IL,60601,USA,450.00,USD,2026-01-17,PENDING,Services
+4,Diana,Brown,diana.brown@example.com,+1-555-456-7890,"321 Elm Street Apt 4",Houston,TX,77001,USA,75.25,USD,2026-01-18,COMPLETED,Food
+5,Eve,Davis,eve.davis@example.com,+1-555-567-8901,"654 Maple Lane Apt 5",Phoenix,AZ,85001,USA,2100.00,USD,2026-01-19,REFUNDED,Electronics
+6,Frank,Miller,frank.miller@example.com,+1-555-678-9012,"987 Cedar Drive Apt 6",Philadelphia,PA,19101,USA,35.50,USD,2026-01-20,COMPLETED,Other
+7,Grace,Wilson,grace.wilson@example.com,+1-555-789-0123,"147 Birch Court Apt 7",SanAntonio,TX,78201,USA,599.99,USD,2026-01-21,COMPLETED,Electronics
+8,Henry,Moore,henry.moore@example.com,+1-555-890-1234,"258 Spruce Way Apt 8",SanDiego,CA,92101,USA,125.00,USD,2026-01-22,FAILED,Clothing
+9,Ivy,Taylor,ivy.taylor@example.com,+1-555-901-2345,"369 Willow Path Apt 9",Dallas,TX,75201,USA,890.00,USD,2026-01-23,COMPLETED,Services
+10,Jack,Anderson,jack.anderson@example.com,+1-555-012-3456,"480 Ash Boulevard Apt 10",SanJose,CA,95101,USA,45.75,USD,2026-01-24,PENDING,Food
+
