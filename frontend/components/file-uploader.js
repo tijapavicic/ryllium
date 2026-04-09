@@ -1,4 +1,4 @@
-import { ApiClient } from "../services/api-client.js";
+import { ApiClient, ApiError } from "../services/api-client.js";
 
 class FileUploader extends HTMLElement {
   connectedCallback() {
@@ -14,6 +14,14 @@ class FileUploader extends HTMLElement {
         </div>
         <div class="progress"><div id="bar"></div></div>
         <p class="mono" id="status">Idle</p>
+        <div id="error-panel" class="error-panel" style="display: none;">
+          <div class="error-header">
+            <span id="error-code" class="error-code"></span>
+            <span id="error-status" class="error-status"></span>
+          </div>
+          <p id="error-message" class="error-message"></p>
+          <ul id="error-details" class="error-details"></ul>
+        </div>
       </section>
     `;
 
@@ -21,8 +29,56 @@ class FileUploader extends HTMLElement {
     this.startButton = this.querySelector("#start");
     this.bar = this.querySelector("#bar");
     this.statusText = this.querySelector("#status");
+    this.errorPanel = this.querySelector("#error-panel");
+    this.errorCode = this.querySelector("#error-code");
+    this.errorStatus = this.querySelector("#error-status");
+    this.errorMessage = this.querySelector("#error-message");
+    this.errorDetails = this.querySelector("#error-details");
 
     this.startButton.addEventListener("click", () => this.handleUpload());
+  }
+
+  /**
+   * Hide the error panel and reset its content.
+   */
+  hideError() {
+    this.errorPanel.style.display = "none";
+    this.errorCode.textContent = "";
+    this.errorStatus.textContent = "";
+    this.errorMessage.textContent = "";
+    this.errorDetails.innerHTML = "";
+  }
+
+  /**
+   * Display error information in the error panel.
+   * @param {ApiError|Error} error - The error to display
+   */
+  showError(error) {
+    this.errorPanel.style.display = "block";
+
+    if (error instanceof ApiError) {
+      this.errorCode.textContent = error.errorCode;
+      this.errorStatus.textContent = error.status ? `HTTP ${error.status}` : "";
+      this.errorMessage.textContent = error.message;
+
+      // Clear and populate details list
+      this.errorDetails.innerHTML = "";
+      if (error.details && error.details.length > 0) {
+        error.details.forEach(detail => {
+          const li = document.createElement("li");
+          li.textContent = detail;
+          this.errorDetails.appendChild(li);
+        });
+      }
+    } else {
+      // Fallback for generic errors
+      this.errorCode.textContent = "ERROR";
+      this.errorStatus.textContent = "";
+      this.errorMessage.textContent = error.message || "An unexpected error occurred";
+      this.errorDetails.innerHTML = "";
+    }
+
+    this.statusText.textContent = "Upload failed";
   }
 
   async handleUpload() {
@@ -33,6 +89,7 @@ class FileUploader extends HTMLElement {
     }
 
     this.startButton.disabled = true;
+    this.hideError();
 
     try {
       const init = await this.apiClient.initUpload(file);
@@ -58,13 +115,25 @@ class FileUploader extends HTMLElement {
       this.statusText.textContent = `Batch started: ${status.batchExecutionId ?? "n/a"}`;
 
       this.apiClient.subscribeProgress(uploadId, (payload) => {
+        // Check if job failed
+        if (payload.status === "FAILED") {
+          this.showError(new ApiError(
+            "JOB_FAILED",
+            payload.errorMessage || "Batch job failed",
+            [],
+            null,
+            0
+          ));
+          return;
+        }
+
         this.statusText.textContent = `Job ${payload.status} | read=${payload.readCount} write=${payload.writeCount}`;
         if (payload.progressPercent != null) {
           this.bar.style.width = `${payload.progressPercent}%`;
         }
       });
     } catch (error) {
-      this.statusText.textContent = `Error: ${error.message}`;
+      this.showError(error);
     } finally {
       this.startButton.disabled = false;
     }

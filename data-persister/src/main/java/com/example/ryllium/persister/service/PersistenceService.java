@@ -52,7 +52,7 @@ public class PersistenceService {
             failed = docs.size();
         }
 
-        log.debug("job={} persisted={} failed={}", request.jobId(), persisted, failed);
+        log.info("job={} persisted={} failed={}", request.jobId(), persisted, failed);
         return new PersistBatchResponse(persisted, failed);
     }
 

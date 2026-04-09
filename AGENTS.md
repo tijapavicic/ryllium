@@ -58,10 +58,22 @@ Service ports:
 - Batch writes should use chunking (`chunk(500)`) and bulk Mongo operations.
 - Frontend should upload sequential chunks and consume progress via SSE.
 
+## Exception Handling
+
+All services use a centralized exception handling framework from `client-adapter-common`.
+See `docs/EXCEPTION_HANDLING.md` for the full developer guide.
+
+Key points:
+- All business exceptions extend `RylliumException` with an `ErrorCodes` enum value.
+- Each service has a `GlobalExceptionHandler` extending `BaseExceptionHandler`.
+- Error responses are consistent across all services with trace IDs for correlation.
+- Domain-specific exceptions: `UploadException`, `BatchJobException`, `PersistenceException`.
+
 ## Files to Read First
 
 - `ARCHITECTURE.md`
 - `README.md`
+- `docs/EXCEPTION_HANDLING.md`
 - `batch-processor/src/main/java/com/example/ryllium/batch/config/BatchConfig.java`
 - `api-gateway/src/main/java/com/example/ryllium/gateway/api/UploadController.java`
 - `data-persister/src/main/java/com/example/ryllium/persister/api/PersistController.java`

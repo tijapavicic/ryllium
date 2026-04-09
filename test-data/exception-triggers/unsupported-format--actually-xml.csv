@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<records>
+  <record>
+    <id>1</id>
+    <firstName>Alice</firstName>
+    <lastName>Johnson</lastName>
+    <email>alice.johnson@example.com</email>
+    <amount>1250.50</amount>
+  </record>
+  <record>
+    <id>2</id>
+    <firstName>Bob</firstName>
+    <lastName>Smith</lastName>
+    <email>bob.smith@example.com</email>
+    <amount>89.99</amount>
+  </record>
+  <record>
+    <id>3</id>
+    <firstName>Charlie</firstName>
+    <lastName>Williams</lastName>
+    <email>charlie.williams@example.com</email>
+    <amount>450.00</amount>
+  </record>
+</records>
+

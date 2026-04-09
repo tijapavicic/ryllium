@@ -1,0 +1,12 @@
+{
+  "records": [
+    {"id": 1, "name": "Alice", "email": "alice@example.com"},
+    {"id": 2, "name": "Bob", "email": "bob@example.com"},
+    {"id": 3, "name": "Charlie", "email": "charlie@example.com"}
+  ],
+  "metadata": {
+    "source": "This is JSON pretending to be CSV",
+    "timestamp": "2026-04-10T10:00:00Z"
+  }
+}
+

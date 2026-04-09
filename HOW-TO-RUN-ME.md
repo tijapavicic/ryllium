@@ -372,13 +372,13 @@ curl -X DELETE http://localhost:8082/api/persist/job/manual-test-001
 ## 7. Verify Data in MongoDB
 
 ```bash
-docker exec -it ryllium-mongo mongosh ryllium --eval "db.dataRecords.find().pretty()"
+docker exec -it ryllium-mongo mongosh ryllium --eval "db.data_records.find().pretty()"
 ```
 
 Or count records:
 
 ```bash
-docker exec -it ryllium-mongo mongosh ryllium --eval "db.dataRecords.countDocuments()"
+docker exec -it ryllium-mongo mongosh ryllium --eval "db.data_records.countDocuments()"
 ```
 
 ---
@@ -460,4 +460,115 @@ docker compose down -v
 | Job stuck at `STARTING` | Check batch-processor logs for CSV parsing errors |
 | `415 Unsupported Media Type` | Ensure chunk upload uses `Content-Type: application/octet-stream` |
 | Empty SSE stream | Verify jobId matches the uploadId from init response |
+
+---
+
+## Error Handling
+
+All services return standardized error responses for debugging and frontend display.
+
+### Error Response Format
+
+```json
+{
+  "errorCode": "VALIDATION_FAILED",
+  "message": "Request validation failed",
+  "details": [
+    "filename: must not be blank",
+    "totalBytes: must be positive"
+  ],
+  "path": "/api/upload/init",
+  "timestamp": "2026-04-09T12:00:00Z",
+  "traceId": "a1b2c3d4"
+}
+```
+
+The `traceId` is an 8-character identifier for correlating errors across services in logs.
+
+### Common Error Codes
+
+| Error Code | HTTP Status | Description |
+|------------|-------------|-------------|
+| `UPLOAD_NOT_FOUND` | 404 | Upload session not found or expired |
+| `FILE_TOO_LARGE` | 400 | File exceeds maximum allowed size |
+| `INVALID_CHUNK_INDEX` | 400 | Chunk index out of order or duplicate |
+| `UPLOAD_ALREADY_FINALIZED` | 400 | Cannot add chunks after finalization |
+| `CHUNK_FORWARD_FAILED` | 500 | Failed to stream chunk to batch processor |
+| `JOB_START_FAILED` | 500 | Spring Batch job could not be started |
+| `JOB_NOT_FOUND` | 404 | Job with given ID not found |
+| `JOB_ALREADY_RUNNING` | 409 | Job is already running; cannot restart |
+| `CSV_PARSE_ERROR` | 400 | Error parsing CSV row |
+| `PERSISTENCE_FAILED` | 500 | MongoDB connection or write failure |
+| `DUPLICATE_RECORD` | 409 | Duplicate record detected |
+| `SERVICE_UNAVAILABLE` | 503 | Downstream service unavailable |
+| `SERVICE_TIMEOUT` | 504 | Timeout communicating with downstream service |
+| `VALIDATION_FAILED` | 400 | Request body validation failed |
+| `MISSING_PARAMETER` | 400 | Required parameter is missing |
+| `INVALID_PARAMETER` | 400 | Invalid parameter value |
+| `INTERNAL_ERROR` | 500 | Unexpected internal server error |
+
+### Error Testing Examples
+
+**Test validation error:**
+```bash
+curl -X POST http://localhost:8080/api/upload/init \
+  -H "Content-Type: application/json" \
+  -d '{"filename": "", "totalBytes": -1}'
+```
+
+**Expected Response (400):**
+```json
+{
+  "errorCode": "VALIDATION_FAILED",
+  "message": "Request validation failed",
+  "details": [
+    "filename: must not be blank",
+    "totalBytes: must be positive"
+  ],
+  "path": "/api/upload/init",
+  "timestamp": "2026-04-09T12:00:00Z"
+}
+```
+
+**Test missing parameter:**
+```bash
+curl -X POST "http://localhost:8080/api/upload/test-123/finalize?filename=test.csv"
+```
+
+**Expected Response (400):**
+```json
+{
+  "errorCode": "MISSING_PARAMETER",
+  "message": "Required parameter 'totalBytes' is missing",
+  "path": "/api/upload/test-123/finalize",
+  "timestamp": "2026-04-09T12:00:00Z"
+}
+```
+
+**Test service unavailable (stop batch-processor first):**
+```bash
+curl -X POST "http://localhost:8080/api/upload/test-123/chunk?chunkIndex=0" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @/tmp/test-data.csv
+```
+
+**Expected Response (503):**
+```json
+{
+  "errorCode": "SERVICE_UNAVAILABLE",
+  "message": "Unable to connect to backend service. Please try again later.",
+  "path": "/api/upload/test-123/chunk",
+  "timestamp": "2026-04-09T12:00:00Z"
+}
+```
+
+### Frontend Error Display
+
+The frontend displays detailed error information including:
+- Error code badge (red)
+- HTTP status code
+- Error message
+- List of validation details (if any)
+
+Errors are shown in a styled panel below the progress bar.
 

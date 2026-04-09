@@ -1,6 +1,57 @@
+/**
+ * Custom error class that carries error details from the backend.
+ */
+export class ApiError extends Error {
+  constructor(errorCode, message, details = [], path = null, status = 0) {
+    super(message);
+    this.name = "ApiError";
+    this.errorCode = errorCode;
+    this.details = details;
+    this.path = path;
+    this.status = status;
+  }
+
+  /**
+   * Returns a user-friendly error message with details.
+   */
+  getDisplayMessage() {
+    let msg = `[${this.errorCode}] ${this.message}`;
+    if (this.details && this.details.length > 0) {
+      msg += `: ${this.details.join(", ")}`;
+    }
+    return msg;
+  }
+}
+
 export class ApiClient {
   constructor(baseUrl) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
+  }
+
+  /**
+   * Parse error response and throw ApiError with details.
+   */
+  async handleErrorResponse(response, fallbackMessage) {
+    let errorData;
+    try {
+      errorData = await response.json();
+    } catch {
+      throw new ApiError(
+        "UNKNOWN_ERROR",
+        fallbackMessage,
+        [],
+        null,
+        response.status
+      );
+    }
+
+    throw new ApiError(
+      errorData.errorCode || "UNKNOWN_ERROR",
+      errorData.message || fallbackMessage,
+      errorData.details || [],
+      errorData.path,
+      response.status
+    );
   }
 
   async initUpload(file) {
@@ -14,7 +65,7 @@ export class ApiClient {
       })
     });
     if (!response.ok) {
-      throw new Error(`Init failed: ${response.status}`);
+      await this.handleErrorResponse(response, "Upload initialization failed");
     }
     return response.json();
   }
@@ -26,7 +77,7 @@ export class ApiClient {
       body: blob
     });
     if (!response.ok) {
-      throw new Error(`Chunk ${chunkIndex} failed: ${response.status}`);
+      await this.handleErrorResponse(response, `Chunk ${chunkIndex} upload failed`);
     }
   }
 
@@ -36,7 +87,7 @@ export class ApiClient {
       method: "POST"
     });
     if (!response.ok) {
-      throw new Error(`Finalize failed: ${response.status}`);
+      await this.handleErrorResponse(response, "Upload finalization failed");
     }
     return response.json();
   }

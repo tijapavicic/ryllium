@@ -1,0 +1,9 @@
+
+id,firstName,lastName,email,phone,address,city,state,zipCode,country,amount,currency,transactionDate,status,category
+1,Alice,Johnson,alice.johnson@example.com,+1-555-123-4567,123 Main Street,NewYork,NY,10001,USA,1250.50,USD,2026-01-15,COMPLETED,Electronics
+2,Bob,Smith,bob.smith@example.com,+1-555-234-5678,456 Oak Avenue,LosAngeles,CA,90001,USA,89.99,USD,2026-01-16,COMPLETED,Clothing
+1,Alice,Johnson,alice.johnson@example.com,+1-555-123-4567,123 Main Street,NewYork,NY,10001,USA,1250.50,USD,2026-01-15,COMPLETED,Electronics
+3,Charlie,Williams,charlie.williams@example.com,+1-555-345-6789,789 Pine Road,Chicago,IL,60601,USA,450.00,USD,2026-01-17,PENDING,Services
+2,Bob,Smith,bob.smith@example.com,+1-555-234-5678,456 Oak Avenue,LosAngeles,CA,90001,USA,89.99,USD,2026-01-16,COMPLETED,Clothing
+1,Alice,Johnson,alice.johnson@example.com,+1-555-123-4567,123 Main Street,NewYork,NY,10001,USA,1250.50,USD,2026-01-15,COMPLETED,Electronics
+

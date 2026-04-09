@@ -44,7 +44,7 @@ services:
     environment:
       RYLLIUM_DATA_PERSISTER_URL: http://data-persister:8082
     volumes:
-      - batch-tmp:/tmp/ryllium
+      - batch-uploads:/tmp/ryllium/uploads
     depends_on:
       data-persister:
         condition: service_healthy
@@ -88,4 +88,4 @@ services:
 
 volumes:
   mongo-data:
-  batch-tmp:
+  batch-uploads:

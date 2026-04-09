@@ -1,6 +1,8 @@
 package com.example.ryllium.batch.service;
 
 import com.example.ryllium.common.dto.JobStatusDto;
+import com.example.ryllium.common.exception.BatchJobException;
+import com.example.ryllium.common.exception.RylliumException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.batch.core.BatchStatus;
@@ -17,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,9 +42,7 @@ public class BatchJobService {
     public JobStatusDto finalizeAndLaunch(String jobId, String filename, long totalBytes) throws Exception {
         Path uploadFile = uploadStorageService.getUploadFile(jobId);
         if (!Files.exists(uploadFile)) {
-            return new JobStatusDto(jobId, null, "NOT_FOUND", 0, 0, 0, 0,
-                    "No uploaded file found for jobId=" + jobId,
-                    null, null);
+            throw BatchJobException.notFound(jobId);
         }
 
         JobParameters params = new JobParametersBuilder()
@@ -61,16 +62,12 @@ public class BatchJobService {
     public JobStatusDto getStatus(String jobId) {
         Long executionId = jobExecutionsByJobId.get(jobId);
         if (executionId == null) {
-            return new JobStatusDto(jobId, null, "UNKNOWN", 0, 0, 0, 0,
-                    "No execution found for jobId=" + jobId,
-                    null, null);
+            throw BatchJobException.notFound(jobId);
         }
 
         JobExecution execution = jobExplorer.getJobExecution(executionId);
         if (execution == null) {
-            return new JobStatusDto(jobId, executionId, "UNKNOWN", 0, 0, 0, 0,
-                    "Execution not available in repository",
-                    null, null);
+            throw BatchJobException.notFound(jobId);
         }
 
         return toStatus(jobId, execution);
@@ -81,13 +78,8 @@ public class BatchJobService {
         long writeCount = execution.getStepExecutions().stream().mapToLong(StepExecution::getWriteCount).sum();
         long skipCount = execution.getStepExecutions().stream().mapToLong(StepExecution::getSkipCount).sum();
 
-        String error = execution.getAllFailureExceptions().stream()
-                .map(Throwable::getMessage)
-                .filter(msg -> msg != null && !msg.isBlank())
-                .findFirst()
-                .orElse(null);
-
-        int progress = progressPercent(execution.getStatus());
+        String error = extractErrorMessage(execution);
+        int progress = progressPercent(execution.getStatus(), readCount);
 
         return new JobStatusDto(
                 jobId,
@@ -103,10 +95,106 @@ public class BatchJobService {
         );
     }
 
-    private int progressPercent(BatchStatus status) {
+    /**
+     * Extract a meaningful error message from job execution failures.
+     * Prioritizes domain exceptions (RylliumException) for clear messages.
+     */
+    private String extractErrorMessage(JobExecution execution) {
+        if (execution.getStatus() != BatchStatus.FAILED) {
+            return null;
+        }
+
+        List<Throwable> failures = execution.getAllFailureExceptions();
+        if (failures.isEmpty()) {
+            // Check step failures
+            for (StepExecution step : execution.getStepExecutions()) {
+                if (step.getStatus() == BatchStatus.FAILED) {
+                    String exitDesc = step.getExitStatus().getExitDescription();
+                    if (exitDesc != null && !exitDesc.isBlank()) {
+                        return formatExitDescription(exitDesc);
+                    }
+                }
+            }
+            return "Job failed - check logs for details";
+        }
+
+        // Find the most informative exception
+        for (Throwable t : failures) {
+            // Unwrap to find RylliumException
+            Throwable cause = t;
+            while (cause != null) {
+                if (cause instanceof RylliumException rex) {
+                    return String.format("[%s] %s", rex.getErrorCodeName(), rex.getMessage());
+                }
+                cause = cause.getCause();
+            }
+        }
+
+        // No RylliumException found, format the first exception
+        Throwable first = failures.get(0);
+        String rootMessage = getRootCauseMessage(first);
+        String exceptionType = getSimpleExceptionType(first);
+        
+        return String.format("%s: %s", exceptionType, rootMessage);
+    }
+
+    /**
+     * Format exit description for readability.
+     */
+    private String formatExitDescription(String exitDesc) {
+        // Exit descriptions often contain stack traces, extract the useful part
+        String[] lines = exitDesc.split("\n");
+        if (lines.length > 0) {
+            String firstLine = lines[0].trim();
+            // Remove common prefixes
+            if (firstLine.startsWith("java.lang.") || firstLine.startsWith("java.io.")) {
+                int colonIdx = firstLine.indexOf(": ");
+                if (colonIdx > 0) {
+                    return firstLine.substring(colonIdx + 2);
+                }
+            }
+            // Truncate if too long
+            if (firstLine.length() > 200) {
+                return firstLine.substring(0, 200) + "...";
+            }
+            return firstLine;
+        }
+        return exitDesc.length() > 200 ? exitDesc.substring(0, 200) + "..." : exitDesc;
+    }
+
+    /**
+     * Get root cause message from exception chain.
+     */
+    private String getRootCauseMessage(Throwable t) {
+        Throwable root = t;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        String msg = root.getMessage();
+        if (msg == null || msg.isBlank()) {
+            msg = root.getClass().getSimpleName();
+        }
+        return msg.length() > 200 ? msg.substring(0, 200) + "..." : msg;
+    }
+
+    /**
+     * Get simplified exception type name.
+     */
+    private String getSimpleExceptionType(Throwable t) {
+        String name = t.getClass().getSimpleName();
+        // Remove "Exception" suffix for brevity
+        if (name.endsWith("Exception") && name.length() > 9) {
+            name = name.substring(0, name.length() - 9);
+        }
+        return name;
+    }
+
+    private int progressPercent(BatchStatus status, long readCount) {
         return switch (status) {
-            case COMPLETED, FAILED, STOPPED, ABANDONED -> 100;
-            case STARTING, STARTED -> 1;
+            case COMPLETED -> 100;
+            case FAILED, STOPPED, ABANDONED -> 100; // Terminal states
+            case STARTING -> 0;
+            case STARTED -> readCount > 0 ? Math.min(99, (int) (readCount / 100)) : 1;
             default -> 0;
         };
     }
