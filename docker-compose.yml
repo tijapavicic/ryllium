@@ -1,0 +1,91 @@
+
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: ryllium-mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: ryllium
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  data-persister:
+    build:
+      context: ./data-persister
+      dockerfile: Dockerfile
+    container_name: ryllium-data-persister
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/ryllium
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  batch-processor:
+    build:
+      context: ./batch-processor
+      dockerfile: Dockerfile
+    container_name: ryllium-batch-processor
+    ports:
+      - "8081:8081"
+    environment:
+      RYLLIUM_DATA_PERSISTER_URL: http://data-persister:8082
+    volumes:
+      - batch-tmp:/tmp/ryllium
+    depends_on:
+      data-persister:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: ryllium-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      RYLLIUM_BATCH_PROCESSOR_URL: http://batch-processor:8081
+      RYLLIUM_FRONTEND_ALLOWED_ORIGIN: http://localhost:3000
+    depends_on:
+      batch-processor:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  frontend:
+    image: nginx:alpine
+    container_name: ryllium-frontend
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
+  batch-tmp:
